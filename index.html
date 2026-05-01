@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISO 8583 · roXSAKHARE Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=SF+Pro+Text:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070a12;
+    --bg2: #0a0e18;
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.10);
+    --glass-hover: rgba(255,255,255,0.07);
+    --glass-strong: rgba(255,255,255,0.08);
+    --surface: rgba(16,20,35,0.85);
+    --surface2: rgba(20,26,45,0.9);
+    --text: #f0f4ff;
+    --text2: rgba(200,210,240,0.75);
+    --muted: rgba(140,155,200,0.5);
+
+    --blue:   #3b8eff;
+    --blue2:  #5da8ff;
+    --green:  #34d399;
+    --teal:   #22d3ee;
+    --yellow: #fbbf24;
+    --orange: #fb923c;
+    --red:    #f87171;
+    --purple: #a78bfa;
+    --pink:   #f472b6;
+
+    --auth-c:   #3b8eff;
+    --fin-c:    #34d399;
+    --rev-c:    #f87171;
+    --recon-c:  #fbbf24;
+    --net-c:    #a78bfa;
+    --refund-c: #fb923c;
+
+    --radius: 18px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 800px 600px at 15% 20%, rgba(59,142,255,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 600px 500px at 85% 70%, rgba(167,139,250,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 400px at 50% 50%, rgba(34,211,238,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Noise texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: rgba(8,11,22,0.8);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    border-right: 1px solid var(--glass-border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  #sidebar::-webkit-scrollbar { display: none; }
+
+  .sidebar-header {
+    padding: 32px 22px 24px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .logo-orb {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 0 20px rgba(59,142,255,0.3);
+    flex-shrink: 0;
+  }
+  .logo-text {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(200,210,240,0.6);
+  }
+  .sidebar-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+    letter-spacing: -0.3px;
+  }
+  .sidebar-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .sidebar-search {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .search-box {
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 9px 12px 9px 34px;
+    color: var(--text);
+    font-size: 12px;
+    font-family: 'Sora', sans-serif;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+  .search-box input:focus {
+    border-color: rgba(59,142,255,0.4);
+    background: rgba(255,255,255,0.07);
+    box-shadow: 0 0 0 3px rgba(59,142,255,0.1);
+  }
+  .search-box .si {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .sidebar-section { padding: 14px 14px 4px; }
+  .sidebar-section-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 8px;
+    margin-bottom: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 3px;
+    border: 1px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+  .nav-item::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.06), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .nav-item:hover { background: var(--glass-hover); border-color: var(--glass-border); }
+  .nav-item:hover::before { opacity: 1; }
+  .nav-item.active { border-color: var(--glass-border); }
+  .nav-item.active::before { opacity: 1; }
+
+  .nav-icon {
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .nav-text { flex: 1; }
+  .nav-label { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .nav-mti {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .nav-chevron {
+    font-size: 10px;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .nav-item.active .nav-chevron { transform: rotate(90deg); }
+
+  /* Type colors */
+  .t-auth   { background: rgba(59,142,255,0.15); color: var(--blue); }
+  .t-fin    { background: rgba(52,211,153,0.15); color: var(--green); }
+  .t-rev    { background: rgba(248,113,113,0.15); color: var(--red); }
+  .t-recon  { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .t-net    { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .t-refund { background: rgba(251,146,60,0.15); color: var(--orange); }
+
+  .nav-item.active.a-auth   { background: rgba(59,142,255,0.08);  border-color: rgba(59,142,255,0.2); }
+  .nav-item.active.a-fin    { background: rgba(52,211,153,0.08);  border-color: rgba(52,211,153,0.2); }
+  .nav-item.active.a-rev    { background: rgba(248,113,113,0.08); border-color: rgba(248,113,113,0.2); }
+  .nav-item.active.a-recon  { background: rgba(251,191,36,0.08);  border-color: rgba(251,191,36,0.2); }
+  .nav-item.active.a-net    { background: rgba(167,139,250,0.08); border-color: rgba(167,139,250,0.2); }
+  .nav-item.active.a-refund { background: rgba(251,146,60,0.08);  border-color: rgba(251,146,60,0.2); }
+
+  /* ── MAIN ── */
+  #main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.1) transparent;
+  }
+
+  .page { display: none; animation: fadeSlide 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    padding: 40px 44px 0;
+    position: relative;
+  }
+  .page-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 200px;
+    background: radial-gradient(ellipse 600px 200px at 50% 0%, var(--hue-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .txn-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding: 5px 12px;
+    border-radius: 100px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+  }
+  .txn-eyebrow-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+  .page-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .page-desc {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+    max-width: 620px;
+    margin-bottom: 28px;
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow-wrap {
+    margin: 0 44px 28px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    backdrop-filter: blur(20px);
+  }
+  .flow-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .flow-step { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .flow-box {
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+  .flow-step-label { font-size: 10px; color: var(--muted); text-align: center; }
+  .flow-arrow { color: var(--muted); font-size: 18px; margin: 0 4px; }
+
+  /* ── STAT CARDS ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 0 44px 28px;
+  }
+  .stat-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    backdrop-filter: blur(20px);
+    transition: all 0.2s;
+  }
+  .stat-card:hover { background: var(--glass-hover); transform: translateY(-1px); }
+  .stat-label { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .stat-sub { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  /* ── NOTE BOX ── */
+  .note-box {
+    margin: 0 44px 20px;
+    background: rgba(251,191,36,0.06);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 12.5px;
+    color: rgba(251,191,36,0.9);
+    line-height: 1.6;
+  }
+  .note-box strong { font-weight: 600; }
+
+  /* ── TABS ── */
+  .tabs-wrap {
+    display: flex;
+    gap: 4px;
+    margin: 0 44px 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text2);
+    text-align: center;
+    border: 1px solid transparent;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .tab-btn.active { background: var(--glass-strong); color: #fff; border-color: var(--glass-border); }
+  .tab-btn .tab-mti {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+  }
+  .tab-btn.active .tab-mti { color: rgba(200,210,240,0.6); }
+
+  /* ── PANEL ── */
+  .panel-wrap { display: none; margin: 0 44px 40px; }
+  .panel-wrap.active { display: block; }
+
+  .panel-glass {
+    background: rgba(10,14,24,0.7);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    backdrop-filter: blur(30px);
+  }
+  .panel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.02);
+  }
+  .panel-top-left { display: flex; align-items: center; gap: 12px; }
+  .panel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid;
+    letter-spacing: 0.5px;
+  }
+  .pb-req { background: rgba(59,142,255,0.12); color: var(--blue); border-color: rgba(59,142,255,0.25); }
+  .pb-res { background: rgba(52,211,153,0.12); color: var(--green); border-color: rgba(52,211,153,0.25); }
+  .panel-title-text { font-size: 14px; font-weight: 600; color: var(--text); }
+  .panel-mti {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    padding: 3px 9px;
+  }
+  .panel-field-count {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Search */
+  .panel-search {
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: rgba(255,255,255,0.02);
+    position: relative;
+  }
+  .panel-search input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 8px 12px 8px 32px;
+    color: var(--text);
+    font-size: 12px;
+    font-family: 'Sora', sans-serif;
+    outline: none;
+    transition: all 0.18s;
+  }
+  .panel-search input::placeholder { color: var(--muted); }
+  .panel-search input:focus {
+    border-color: rgba(59,142,255,0.35);
+    background: rgba(255,255,255,0.07);
+  }
+  .panel-search .si {
+    position: absolute;
+    left: 31px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  /* ── TABLE ── */
+  .table-scroll {
+    max-height: 560px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.08) transparent;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s;
+  }
+  tbody tr:hover td { background: rgba(255,255,255,0.025); }
+  tbody tr:last-child { border-bottom: none; }
+  td {
+    padding: 10px 16px;
+    vertical-align: top;
+    font-size: 12.5px;
+  }
+
+  /* KEY row highlight */
+  tbody tr.key-row td { background: rgba(59,142,255,0.04); }
+  tbody tr.key-row:hover td { background: rgba(59,142,255,0.07); }
+  tbody tr.key-row .bit { color: #fff; text-shadow: 0 0 12px rgba(59,142,255,0.6); }
+
+  .bit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue2);
+    white-space: nowrap;
+  }
+  .fname { font-weight: 500; color: var(--text); line-height: 1.4; }
+  .fname .sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 400;
+    display: block;
+    margin-top: 2px;
+    line-height: 1.5;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .dtype {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .req-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    min-width: 24px;
+    text-align: center;
+    border: 1px solid;
+  }
+  .req-M { background: rgba(248,113,113,0.12); color: var(--red);    border-color: rgba(248,113,113,0.3); }
+  .req-C { background: rgba(251,191,36,0.12);  color: var(--yellow); border-color: rgba(251,191,36,0.3); }
+  .req-O { background: rgba(52,211,153,0.10);  color: var(--green);  border-color: rgba(52,211,153,0.25); }
+  .notes { font-size: 11.5px; color: var(--text2); line-height: 1.5; max-width: 220px; }
+  .notes .hn { color: var(--yellow); font-weight: 600; }
+
+  /* KEY indicator on important rows */
+  .key-flag {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 6px var(--blue);
+    margin-right: 6px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 14px 20px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    background: rgba(255,255,255,0.015);
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+
+  /* ── HOME / OVERVIEW ── */
+  .home-hero {
+    padding: 60px 44px 40px;
+    text-align: center;
+  }
+  .hero-orb {
+    width: 80px; height: 80px;
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+    border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 24px;
+    box-shadow: 0 0 60px rgba(59,142,255,0.25), 0 0 120px rgba(34,211,238,0.1);
+  }
+  .hero-title { font-size: 38px; font-weight: 700; letter-spacing: -1px; margin-bottom: 12px; }
+  .hero-title span { background: linear-gradient(90deg, var(--blue), var(--teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero-sub { font-size: 15px; color: var(--text2); line-height: 1.7; max-width: 560px; margin: 0 auto 40px; }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin: 0 44px 40px;
+  }
+  .ov-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(20px);
+  }
+  .ov-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--ov-color) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .ov-card:hover { transform: translateY(-3px); border-color: var(--ov-color-border); box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px var(--ov-color-border); }
+  .ov-card:hover::before { opacity: 0.05; }
+  .ov-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+  .ov-mti {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .ov-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  .ov-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* ── FIELD HIGHLIGHT THEME VARIANTS ── */
+  .auth-row.key-row td   { background: rgba(59,142,255,0.05); }
+  .fin-row.key-row td    { background: rgba(52,211,153,0.05); }
+  .rev-row.key-row td    { background: rgba(248,113,113,0.05); }
+  .recon-row.key-row td  { background: rgba(251,191,36,0.05); }
+  .net-row.key-row td    { background: rgba(167,139,250,0.05); }
+  .refund-row.key-row td { background: rgba(251,146,60,0.05); }
+
+  .hidden { display: none !important; }
+  .flex-1 { flex: 1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+  /* Mobile adjustments */
+  @media (max-width: 900px) {
+    #sidebar { width: 220px; min-width: 220px; }
+    .page-header, .stats-row, .flow-wrap, .tabs-wrap, .panel-wrap, .note-box { margin-left: 20px; margin-right: 20px; }
+    .overview-grid { margin: 0 20px 30px; }
+    .page-header { padding: 30px 20px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══ SIDEBAR ══ -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      <div class="logo-orb">🌐</div>
+      <div>
+        <div class="logo-text">roXSAKHARE</div>
+      </div>
+    </div>
+    <div class="sidebar-title">ISO 8583 Reference</div>
+    <div class="sidebar-sub">V2.46 · March 2023</div>
+  </div>
+
+  <div class="sidebar-search">
+    <div class="search-box">
+      <span class="si">🔍</span>
+      <input type="text" placeholder="Search transactions..." id="globalSearch" oninput="globalFilter(this.value)">
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Overview</div>
+    <div class="nav-item a-auth active" onclick="showPage('home')" id="nav-home">
+      <div class="nav-icon t-auth">🏠</div>
+      <div class="nav-text">
+        <div class="nav-label">Overview</div>
+        <div class="nav-mti">All Transactions</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Authorization</div>
+    <div class="nav-item a-auth" onclick="showPage('auth')" id="nav-auth">
+      <div class="nav-icon t-auth">01xx</div>
+      <div class="nav-text">
+        <div class="nav-label">Auth Request / Response</div>
+        <div class="nav-mti">0100 · 0110</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+    <div class="nav-item a-auth" onclick="showPage('auth-advice')" id="nav-auth-advice">
+      <div class="nav-icon t-auth">012x</div>
+      <div class="nav-text">
+        <div class="nav-label">Auth Advice</div>
+        <div class="nav-mti">0120 · 0130</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Financial</div>
+    <div class="nav-item a-fin" onclick="showPage('purchase')" id="nav-purchase">
+      <div class="nav-icon t-fin">02xx</div>
+      <div class="nav-text">
+        <div class="nav-label">Purchase / Financial</div>
+        <div class="nav-mti">0200 · 0210</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+    <div class="nav-item a-fin" onclick="showPage('fin-advice')" id="nav-fin-advice">
+      <div class="nav-icon t-fin">022x</div>
+      <div class="nav-text">
+        <div class="nav-label">Financial Advice</div>
+        <div class="nav-mti">0220 · 0230</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Reversal</div>
+    <div class="nav-item a-rev" onclick="showPage('reversal')" id="nav-reversal">
+      <div class="nav-icon t-rev">042x</div>
+      <div class="nav-text">
+        <div class="nav-label">Reversal / Adjustment</div>
+        <div class="nav-mti">0420 · 0430</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Reconciliation</div>
+    <div class="nav-item a-recon" onclick="showPage('recon')" id="nav-recon">
+      <div class="nav-icon t-recon">05xx</div>
+      <div class="nav-text">
+        <div class="nav-label">Acquirer Reconciliation</div>
+        <div class="nav-mti">0500 · 0510</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Network</div>
+    <div class="nav-item a-net" onclick="showPage('network')" id="nav-network">
+      <div class="nav-icon t-net">08xx</div>
+      <div class="nav-text">
+        <div class="nav-label">Network Management</div>
+        <div class="nav-mti">0800 · 0810</div>
+      </div>
+      <span class="nav-chevron">›</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<main id="main">
+
+  <!-- ════ HOME ════ -->
+  <div class="page active" id="page-home">
+    <div class="home-hero">
+      <div class="hero-orb">🌐</div>
+      <h1 class="hero-title">roXSAKHARE <span>ISO 8583</span></h1>
+      <p class="hero-sub">Complete data element reference for all transaction types. Click any transaction below to explore request and response fields.</p>
+    </div>
+    <div class="overview-grid">
+      <div class="ov-card" onclick="showPage('auth')" style="--ov-color: rgba(59,142,255,0.1); --ov-color-border: rgba(59,142,255,0.3);">
+        <div class="ov-icon t-auth">🔐</div>
+        <div class="ov-mti" style="color:var(--blue)">0100 / 0110</div>
+        <div class="ov-name">Authorization</div>
+        <div class="ov-desc">Request authorization from issuer before completing a transaction</div>
+      </div>
+      <div class="ov-card" onclick="showPage('auth-advice')" style="--ov-color: rgba(59,142,255,0.1); --ov-color-border: rgba(59,142,255,0.3);">
+        <div class="ov-icon t-auth">📣</div>
+        <div class="ov-mti" style="color:var(--blue)">0120 / 0130</div>
+        <div class="ov-name">Auth Advice</div>
+        <div class="ov-desc">Notify issuer of authorization result for forced or offline transactions</div>
+      </div>
+      <div class="ov-card" onclick="showPage('purchase')" style="--ov-color: rgba(52,211,153,0.1); --ov-color-border: rgba(52,211,153,0.3);">
+        <div class="ov-icon t-fin">💳</div>
+        <div class="ov-mti" style="color:var(--green)">0200 / 0210</div>
+        <div class="ov-name">Purchase / Financial</div>
+        <div class="ov-desc">Real-time debit/credit. Account debited immediately upon approval</div>
+      </div>
+      <div class="ov-card" onclick="showPage('fin-advice')" style="--ov-color: rgba(52,211,153,0.1); --ov-color-border: rgba(52,211,153,0.3);">
+        <div class="ov-icon t-fin">📋</div>
+        <div class="ov-mti" style="color:var(--green)">0220 / 0230</div>
+        <div class="ov-name">Financial Advice</div>
+        <div class="ov-desc">Advise host of completed financial transaction for offline capture</div>
+      </div>
+      <div class="ov-card" onclick="showPage('reversal')" style="--ov-color: rgba(248,113,113,0.1); --ov-color-border: rgba(248,113,113,0.3);">
+        <div class="ov-icon t-rev">↩️</div>
+        <div class="ov-mti" style="color:var(--red)">0420 / 0430</div>
+        <div class="ov-name">Reversal / Adjustment</div>
+        <div class="ov-desc">Reverse or partially reverse a previously authorized or financial transaction</div>
+      </div>
+      <div class="ov-card" onclick="showPage('recon')" style="--ov-color: rgba(251,191,36,0.1); --ov-color-border: rgba(251,191,36,0.3);">
+        <div class="ov-icon t-recon">📊</div>
+        <div class="ov-mti" style="color:var(--yellow)">0500 / 0510</div>
+        <div class="ov-name">Reconciliation</div>
+        <div class="ov-desc">End-of-day settlement — acquirer reconciles totals with roXSAKHARE host</div>
+      </div>
+      <div class="ov-card" onclick="showPage('network')" style="--ov-color: rgba(167,139,250,0.1); --ov-color-border: rgba(167,139,250,0.3);">
+        <div class="ov-icon t-net">🔗</div>
+        <div class="ov-mti" style="color:var(--purple)">0800 / 0810</div>
+        <div class="ov-name">Network Management</div>
+        <div class="ov-desc">Sign-on/off, PIN key exchange, echo test and working key changes</div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div style="margin: 0 44px 40px; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 14px; padding: 18px 22px; backdrop-filter: blur(20px);">
+      <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Field Requirement Legend</div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;">
+        <div class="leg-item"><span class="req-badge req-M">M</span> <span>Mandatory — must be present in every message</span></div>
+        <div class="leg-item"><span class="req-badge req-C">C</span> <span>Conditional — required under specific conditions</span></div>
+        <div class="leg-item"><span class="req-badge req-O">O</span> <span>Optional — may be included if applicable</span></div>
+        <div class="leg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 6px var(--blue);margin-right:4px;"></span> <span>Key / Critical field highlighted</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ AUTH 0100/0110 ════ -->
+  <div class="page" id="page-auth">
+    <div class="page-header" style="--hue-glow: rgba(59,142,255,0.07)">
+      <div class="txn-eyebrow" style="color:var(--blue)">
+        <span class="txn-eyebrow-dot" style="background:var(--blue);box-shadow:0 0 6px var(--blue)"></span>Authorization
+      </div>
+      <h2 class="page-title">Authorization Request &amp; Response</h2>
+      <p class="page-desc">Used to request authorization from the issuer before completing a transaction. Supports purchase, pre-auth, refund, cash withdrawal, and balance inquiry flows.</p>
+    </div>
+
+    <div class="flow-wrap">
+      <div class="flow-label">Message Flow</div>
+      <div class="flow-steps">
+        <div class="flow-step"><div class="flow-box" style="background:rgba(59,142,255,0.1);border-color:rgba(59,142,255,0.35);color:var(--blue)">0100</div><div class="flow-step-label">Auth Request</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.35);color:var(--green)">0110</div><div class="flow-step-label">Auth Response</div></div>
+        <div class="flow-arrow" style="margin:0 8px;opacity:0.3">·</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.35);color:var(--yellow)">0120</div><div class="flow-step-label">Auth Advice</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.35);color:var(--purple)">0130</div><div class="flow-step-label">Advice Response</div></div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--blue)">0100</div><div class="stat-sub">Authorization Request</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--green)">0110</div><div class="stat-sub">Authorization Response</div></div>
+      <div class="stat-card"><div class="stat-label">Processing Code</div><div class="stat-value">Field 003</div><div class="stat-sub">00=Purchase, 01=Withdraw, 20=Refund</div></div>
+      <div class="stat-card"><div class="stat-label">Approval Field</div><div class="stat-value">Field 039</div><div class="stat-sub">00 = Approved</div></div>
+    </div>
+
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('auth','req')">0100 Request<span class="tab-mti">Authorization Request</span></div>
+      <div class="tab-btn" onclick="switchTab('auth','res')">0110 Response<span class="tab-mti">Authorization Response</span></div>
+    </div>
+
+    <!-- 0100 REQ -->
+    <div class="panel-wrap active" id="panel-auth-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left">
+            <span class="panel-badge pb-req">REQ</span>
+            <span class="panel-title-text">0100 Authorization Request — Data Elements</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="panel-field-count" id="cnt-auth-req">— fields</span>
+            <span class="panel-mti">MTI: 0100</span>
+          </div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter by bit, field name or notes…" oninput="filterTbl(this,'tbl-auth-req','cnt-auth-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-auth-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.1</td><td class="fname">Terminal Application Header</td><td class="dtype">ans 3</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform merchants</td></tr>
+              <tr><td class="bit">0.2</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0100</span></td></tr>
+              <tr><td class="bit">0.3</td><td class="fname">Primary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes">Indicates presence of fields 1–64</td></tr>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if message includes fields 65–128</td></tr>
+              <tr><td class="bit">002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-C">C</span></td><td class="notes">For manually entered PAN; or Field 35/45. Contains token for card network tokens.</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Purchase · 01=Withdrawal · 09=Balance · 20=Refund · 28=Deferred · 99=Admin</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Transaction amount in currency minor units</span></td></tr>
+              <tr><td class="bit">005</td><td class="fname">Settlement Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-C">C</span></td><td class="notes">If transaction and settlement currencies differ</td></tr>
+              <tr><td class="bit">006</td><td class="fname">Cardholder Billing Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-C">C</span></td><td class="notes">If cardholder and settlement currencies differ</td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes">Format: MMDDhhmmss</td></tr>
+              <tr><td class="bit">009</td><td class="fname">Settlement Conversion Rate</td><td class="dtype">nP8</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">010</td><td class="fname">Cardholder Billing Conversion Rate</td><td class="dtype">nP8</td><td><span class="req-badge req-C">C</span></td><td class="notes">If cardholder and transaction currencies differ</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Unique trace number for message matching</span></td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Format: hhmmss</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Format: MMDD</td></tr>
+              <tr><td class="bit">014</td><td class="fname">Expiration Date</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for key-entered transactions. Format: YYMM</td></tr>
+              <tr><td class="bit">015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-O">O</span></td><td class="notes">Format: MMDD</td></tr>
+              <tr><td class="bit">016</td><td class="fname">Conversion Date</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">If transaction and settlement currencies differ</td></tr>
+              <tr><td class="bit">017</td><td class="fname">Capture Date</td><td class="dtype">nP4</td><td><span class="req-badge req-O">O</span></td><td class="notes">Format: MMDD</td></tr>
+              <tr><td class="bit">018</td><td class="fname">Merchant Type (MCC)</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Merchant Category Code</td></tr>
+              <tr><td class="bit">019</td><td class="fname">Acquiring Institution Country Code</td><td class="dtype">nP3</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if country code is not 840 (US)</td></tr>
+              <tr><td class="bit">021</td><td class="fname">Forwarding Institution Country Code</td><td class="dtype">nP3</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">022</td><td class="fname">Point of Service Entry Mode</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for POS device transactions</td></tr>
+              <tr><td class="bit">023</td><td class="fname">Card Sequence Number</td><td class="dtype">nP3</td><td><span class="req-badge req-C">C</span></td><td class="notes">For key-entered or chip data</td></tr>
+              <tr><td class="bit">025</td><td class="fname">Point of Service Condition Code</td><td class="dtype">nP2</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">032</td><td class="fname">Acquiring Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-M">M</span></td><td class="notes">Acquiring institution identifier</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>035</td><td class="fname">Track II Data</td><td class="dtype">LLd nP37</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">For machine-read cards. Either F35 or F45 required.</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">n12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Used for transaction matching and retrieval</span></td></tr>
+              <tr><td class="bit">038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-O">O</span></td><td class="notes">Auth code from previous response</td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes">Terminal identifier at point of acceptance</td></tr>
+              <tr><td class="bit">042</td><td class="fname">Card Acceptor Identification</td><td class="dtype">ans15</td><td><span class="req-badge req-C">C</span></td><td class="notes">roXSAKHARE-assigned Merchant ID must go here</td></tr>
+              <tr><td class="bit">043</td><td class="fname">Card Acceptor Name and Location</td><td class="dtype">ans40</td><td><span class="req-badge req-M">M</span></td><td class="notes">Merchant name, city, state, country</td></tr>
+              <tr><td class="bit">044</td><td class="fname">Additional Response Data</td><td class="dtype">LLL ans5</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">045</td><td class="fname">Track I Data</td><td class="dtype">LLL ans76</td><td><span class="req-badge req-C">C</span></td><td class="notes">For machine-read cards. Either F35 or F45 required.</td></tr>
+              <tr><td class="bit">048</td><td class="fname">Additional Data (Private)</td><td class="dtype">LLL ans255</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for WIC inquiries</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">ISO 4217 numeric code (840 = USD)</span></td></tr>
+              <tr><td class="bit">051</td><td class="fname">Cardholder Billing Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-C">C</span></td><td class="notes">If cardholder and settlement currencies differ</td></tr>
+              <tr><td class="bit">052</td><td class="fname">Personal Identification Number Data</td><td class="dtype">b64</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if cardholder enters PIN</td></tr>
+              <tr><td class="bit">054</td><td class="fname">Additional Amounts</td><td class="dtype">LLL ans120</td><td><span class="req-badge req-O">O</span></td><td class="notes">Contains balance, tip, cashback amounts</td></tr>
+              <tr><td class="bit">055</td><td class="fname">Integrated Circuit Card (EMV) Data</td><td class="dtype">LLL nP999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required when EMV data is available from chip card</td></tr>
+              <tr><td class="bit">059</td><td class="fname">National POS Geographic Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes">State/region of terminal location</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Terminal type, entry capability, routing indicator</span></td></tr>
+              <tr><td class="bit">061</td><td class="fname">Network Specific Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data<span class="sub">062.2 Terminal Seq# · 062.4 Acquiring Acronym · 062.6 Owner Settlement</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">roXSAKHARE-specific subfields; 8-byte bitmap follows length</span></td></tr>
+              <tr><td class="bit">099</td><td class="fname">Card Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">100</td><td class="fname">P2P Encryption Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for P2P-encrypted transactions only</td></tr>
+              <tr><td class="bit">102</td><td class="fname">Account Identification I</td><td class="dtype">LLd nP28</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">103</td><td class="fname">Account Identification 2</td><td class="dtype">LLd nP28</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">115</td><td class="fname">Terminal Specific Data</td><td class="dtype">LLLL ans9999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform</td></tr>
+              <tr><td class="bit">120</td><td class="fname">Additional Request Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">121</td><td class="fname">Additional Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">123</td><td class="fname">Merchant Name</td><td class="dtype">an15</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">126</td><td class="fname">Electronic Commerce/MOTO Indicator</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for e-commerce transactions</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div>
+          <div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div>
+          <div class="leg-item"><span class="req-badge req-O">O</span> Optional</div>
+          <div class="leg-item" style="margin-left:8px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 5px var(--blue);margin-right:5px;"></span>Key / Critical field</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0110 RES -->
+    <div class="panel-wrap" id="panel-auth-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left">
+            <span class="panel-badge pb-res">RES</span>
+            <span class="panel-title-text">0110 Authorization Response — Data Elements</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="panel-field-count" id="cnt-auth-res">— fields</span>
+            <span class="panel-mti">MTI: 0110</span>
+          </div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-auth-res','cnt-auth-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-auth-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.2</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0110</span></td></tr>
+              <tr><td class="bit">0.3</td><td class="fname">Primary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if fields 65–128 present</td></tr>
+              <tr><td class="bit">002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-C">C</span></td><td class="notes">Copied from 0100 if present</td></tr>
+              <tr><td class="bit">003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Echoed from request</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from 0100; may differ for partial approvals</span></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes">Format: MMDDhhmmss</td></tr>
+              <tr><td class="bit">011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0100</td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">032</td><td class="fname">Acquiring Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0100</td></tr>
+              <tr><td class="bit">035</td><td class="fname">Track II Data</td><td class="dtype">LLd nP37</td><td><span class="req-badge req-C">C</span></td><td class="notes">Copied from 0100 if present</td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0100</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Approval code — present for approved transactions</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Approved · 05=Declined · 51=Insufficient funds · 54=Expired card</span></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>044</td><td class="fname">Additional Response Data</td><td class="dtype">LLL ans5</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Contains AVS result data if applicable</span></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0100</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>054</td><td class="fname">Additional Amounts</td><td class="dtype">LLL ans120</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Balance inquiry response — contains available/ledger balance</span></td></tr>
+              <tr><td class="bit">055</td><td class="fname">Integrated Circuit Card (EMV) Data</td><td class="dtype">LLL nP999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Returned if EMV data present</td></tr>
+              <tr><td class="bit">060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">061</td><td class="fname">Network Specific Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">See Field 61 for subfield requirements</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data<span class="sub">062.2 STAN · 062.4 Acquiring Acronym · 062.5 Issuing Acronym</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">roXSAKHARE-specific subfields</span></td></tr>
+              <tr><td class="bit">101</td><td class="fname">Card Results Field</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">104</td><td class="fname">Transaction Specific Data</td><td class="dtype">LLL ans255</td><td><span class="req-badge req-C">C</span></td><td class="notes">Receipt info for WIC transactions</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>106</td><td class="fname">WIC EBT Pass-Thru Field #1</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Balance inquiry responses only</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div>
+          <div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div>
+          <div class="leg-item"><span class="req-badge req-O">O</span> Optional</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ AUTH ADVICE 0120/0130 ════ -->
+  <div class="page" id="page-auth-advice">
+    <div class="page-header" style="--hue-glow: rgba(59,142,255,0.06)">
+      <div class="txn-eyebrow" style="color:var(--blue)">
+        <span class="txn-eyebrow-dot" style="background:var(--blue);box-shadow:0 0 6px var(--blue)"></span>Authorization Advice
+      </div>
+      <h2 class="page-title">Auth Advice Request &amp; Response</h2>
+      <p class="page-desc">Sent by acquirer to inform the issuer of an authorization result — when original response was not received or to complete a forced transaction.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--blue)">0120</div><div class="stat-sub">Auth Advice Request</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--yellow)">0130</div><div class="stat-sub">Auth Advice Response</div></div>
+      <div class="stat-card"><div class="stat-label">Purpose</div><div class="stat-value" style="font-size:13px">Forced/Offline</div><div class="stat-sub">Notify issuer of completed auth</div></div>
+    </div>
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('auth-advice','req')">0120 Advice Request<span class="tab-mti">Authorization Advice</span></div>
+      <div class="tab-btn" onclick="switchTab('auth-advice','res')">0130 Advice Response<span class="tab-mti">Authorization Advice Response</span></div>
+    </div>
+    <div class="panel-wrap active" id="panel-auth-advice-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-req">REQ</span><span class="panel-title-text">0120 Auth Advice Request — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-auth-advice-req">— fields</span><span class="panel-mti">MTI: 0120</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-auth-advice-req','cnt-auth-advice-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-auth-advice-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.1</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0120</span></td></tr>
+              <tr><td class="bit">0.2</td><td class="fname">Primary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if fields 65–128 present</td></tr>
+              <tr><td class="bit">002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-C">C</span></td><td class="notes">Mandatory except for P2P/token transactions</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Limit optional fields for refund (value=20)</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Transaction identifier</span></td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX message</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX message</td></tr>
+              <tr><td class="bit">014</td><td class="fname">Expiration Date</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Mandatory for key-entered / HDC non-original requests</td></tr>
+              <tr><td class="bit">018</td><td class="fname">Merchant Type (MCC)</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">032</td><td class="fname">Acquiring Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">043</td><td class="fname">Card Acceptor Name and Location</td><td class="dtype">ans40</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">062.2 STAN required</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+    <div class="panel-wrap" id="panel-auth-advice-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-res">RES</span><span class="panel-title-text">0130 Auth Advice Response — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-auth-advice-res">— fields</span><span class="panel-mti">MTI: 0130</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-auth-advice-res','cnt-auth-advice-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-auth-advice-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0120</td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0120</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0120</td></tr>
+              <tr><td class="bit">015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0120</td></tr>
+              <tr><td class="bit">038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-O">O</span></td><td class="notes">Auth code</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Must be 00 for acceptance</span></td></tr>
+              <tr><td class="bit">044</td><td class="fname">Additional Response Data</td><td class="dtype">LLL ans5</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0120</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">062.2 STAN, 062.4–062.7 institutions required</span></td></tr>
+              <tr><td class="bit">101</td><td class="fname">Card Results Field</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ PURCHASE / FINANCIAL 0200/0210 ════ -->
+  <div class="page" id="page-purchase">
+    <div class="page-header" style="--hue-glow: rgba(52,211,153,0.06)">
+      <div class="txn-eyebrow" style="color:var(--green)">
+        <span class="txn-eyebrow-dot" style="background:var(--green);box-shadow:0 0 6px var(--green)"></span>Financial Transaction
+      </div>
+      <h2 class="page-title">Purchase / Financial Request &amp; Response</h2>
+      <p class="page-desc">Used for host-data-capture purchase, cash withdrawal, refund, EBT, and preauthorized debit. The issuer debits/credits the account in real time.</p>
+    </div>
+    <div class="note-box"><strong>Important:</strong> All submissions and resubmissions must contain original data element values for Fields 004, 012, 013, 018, 022, 035, 041, 043. These must remain the same throughout the entire lifecycle of the submission/resubmission process.</div>
+    <div class="flow-wrap">
+      <div class="flow-label">Message Flow</div>
+      <div class="flow-steps">
+        <div class="flow-step"><div class="flow-box" style="background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.35);color:var(--green)">0200</div><div class="flow-step-label">Financial Request</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(52,211,153,0.1);border-color:rgba(52,211,153,0.35);color:var(--green)">0210</div><div class="flow-step-label">Financial Response</div></div>
+        <div class="flow-arrow" style="opacity:0.3">·</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.35);color:var(--yellow)">0220</div><div class="flow-step-label">Financial Advice</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.35);color:var(--purple)">0230</div><div class="flow-step-label">Advice Response</div></div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--green)">0200</div><div class="stat-sub">Financial Request</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--green)">0210</div><div class="stat-sub">Financial Response</div></div>
+      <div class="stat-card"><div class="stat-label">Key Difference</div><div class="stat-value" style="font-size:12px">Real-time debit</div><div class="stat-sub">Account debited/credited immediately</div></div>
+      <div class="stat-card"><div class="stat-label">Surcharge Field</div><div class="stat-value">Field 028</div><div class="stat-sub">Required for acquirer surcharge/rebate</div></div>
+    </div>
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('purchase','req')">0200 Financial Request<span class="tab-mti">Purchase / Withdrawal / Refund</span></div>
+      <div class="tab-btn" onclick="switchTab('purchase','res')">0210 Financial Response<span class="tab-mti">Approval / Decline</span></div>
+    </div>
+    <div class="panel-wrap active" id="panel-purchase-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-req">REQ</span><span class="panel-title-text">0200 Financial Transaction Request — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-purchase-req">— fields</span><span class="panel-mti">MTI: 0200</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-purchase-req','cnt-purchase-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-purchase-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-C">C</span></td><td class="notes">For manually entered PAN or non-original resubmission</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Purchase · 01=Withdrawal · 09=Balance · 20=Refund · 28=Deferred</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Must remain same throughout resubmission lifecycle</span></td></tr>
+              <tr><td class="bit">005</td><td class="fname">Settlement Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-C">C</span></td><td class="notes">If currencies differ</td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Unique per transaction</span></td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Must remain same throughout lifecycle</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Must remain same throughout lifecycle</td></tr>
+              <tr><td class="bit">014</td><td class="fname">Expiration Date</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Mandatory in non-original resubmission</td></tr>
+              <tr><td class="bit">018</td><td class="fname">Merchant Type (MCC)</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Must remain same throughout lifecycle</td></tr>
+              <tr><td class="bit">022</td><td class="fname">Point of Service Entry Mode</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for POS. Must remain same throughout lifecycle.</td></tr>
+              <tr><td class="bit">025</td><td class="fname">POS Condition Code</td><td class="dtype">nP2</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>028</td><td class="fname">Transaction Fee Amount</td><td class="dtype">X+an8</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Mandatory for acquirers imposing surcharge/rebate</span></td></tr>
+              <tr><td class="bit">032</td><td class="fname">Acquiring Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>035</td><td class="fname">Track II Data</td><td class="dtype">LLd nP37</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Must remain same throughout lifecycle. Omit in non-original.</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Transaction matching reference</span></td></tr>
+              <tr><td class="bit">038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for EBT voucher clear</td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes">Must remain same throughout lifecycle</td></tr>
+              <tr><td class="bit">042</td><td class="fname">Card Acceptor Identification</td><td class="dtype">ans15</td><td><span class="req-badge req-C">C</span></td><td class="notes">roXSAKHARE Merchant ID required here</td></tr>
+              <tr><td class="bit">043</td><td class="fname">Card Acceptor Name and Location</td><td class="dtype">ans40</td><td><span class="req-badge req-M">M</span></td><td class="notes">Must remain same throughout lifecycle</td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">ISO 4217 code</td></tr>
+              <tr><td class="bit">052</td><td class="fname">Personal Identification Number Data</td><td class="dtype">b64</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if cardholder enters PIN</td></tr>
+              <tr><td class="bit">054</td><td class="fname">Additional Amounts</td><td class="dtype">LLL ans120</td><td><span class="req-badge req-C">C</span></td><td class="notes">If transaction-related amounts present. Must remain same in lifecycle.</td></tr>
+              <tr><td class="bit">055</td><td class="fname">Integrated Circuit Card (EMV) Data</td><td class="dtype">LLL nP999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Present if EMV chip data available</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Subfield 6 must be 4 for preauthorized debit</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data<span class="sub">062.2 STAN M · 062.16 Check# for stop pmt · 062.21 New PIN for PIN change</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">roXSAKHARE private data field</span></td></tr>
+              <tr><td class="bit">106</td><td class="fname">WIC EBT Pass-Thru Field #1</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">For WIC purchase / voucher clear requests</td></tr>
+              <tr><td class="bit">111</td><td class="fname">Additional EBT Data</td><td class="dtype">LLL ans52</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for some EBT transactions</td></tr>
+              <tr><td class="bit">120</td><td class="fname">Additional Request Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">124</td><td class="fname">Transaction Dependent Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Mini-Statement transactions</td></tr>
+              <tr><td class="bit">126</td><td class="fname">Electronic Commerce/MOTO Indicator</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for eCommerce</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+    <div class="panel-wrap" id="panel-purchase-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-res">RES</span><span class="panel-title-text">0210 Financial Transaction Response — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-purchase-res">— fields</span><span class="panel-mti">MTI: 0210</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-purchase-res','cnt-purchase-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-purchase-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-C">C</span></td><td class="notes">Echoed from request if present</td></tr>
+              <tr><td class="bit">003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Echoed; account type may be updated by issuer</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Authorized amount (may differ for partial approvals)</span></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Echoed from 0200</td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">032</td><td class="fname">Acquiring Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Echoed from 0200</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Approval code for approved transactions</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Approved · 05=Declined · 51=Insufficient funds · 54=Expired card</span></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">Echoed from 0200</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>054</td><td class="fname">Additional Amounts</td><td class="dtype">LLL ans120</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Balance inquiry: available balance and ledger balance returned here</span></td></tr>
+              <tr><td class="bit">055</td><td class="fname">Integrated Circuit Card (EMV) Data</td><td class="dtype">LLL nP999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Present if EMV data returned</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">062.2 STAN, 062.4–062.7 required</span></td></tr>
+              <tr><td class="bit">104</td><td class="fname">Transaction Specific Data</td><td class="dtype">LLL ans255</td><td><span class="req-badge req-C">C</span></td><td class="notes">WIC receipt info</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ FINANCIAL ADVICE 0220/0230 ════ -->
+  <div class="page" id="page-fin-advice">
+    <div class="page-header" style="--hue-glow: rgba(52,211,153,0.05)">
+      <div class="txn-eyebrow" style="color:var(--green)">
+        <span class="txn-eyebrow-dot" style="background:var(--green);box-shadow:0 0 6px var(--green)"></span>Financial Advice
+      </div>
+      <h2 class="page-title">Financial Advice Request &amp; Response</h2>
+      <p class="page-desc">Used to advise the host of a completed financial transaction — typically for offline/host-data-capture scenarios where no original response was received.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--green)">0220</div><div class="stat-sub">Financial Advice Request</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--yellow)">0230</div><div class="stat-sub">Financial Advice Response</div></div>
+      <div class="stat-card"><div class="stat-label">Use Case</div><div class="stat-value" style="font-size:12px">Host Capture</div><div class="stat-sub">Completion / offline post-auth</div></div>
+    </div>
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('fin-advice','req')">0220 Advice Request<span class="tab-mti">Financial Advice</span></div>
+      <div class="tab-btn" onclick="switchTab('fin-advice','res')">0230 Advice Response<span class="tab-mti">Financial Advice Response</span></div>
+    </div>
+    <div class="panel-wrap active" id="panel-fin-advice-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-req">REQ</span><span class="panel-title-text">0220 Financial Advice Request — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-fin-advice-req">— fields</span><span class="panel-mti">MTI: 0220</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-fin-advice-req','cnt-fin-advice-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-fin-advice-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-C">C</span></td><td class="notes">Mandatory except P2P/token transactions</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Limit optional fields if refund (value=20)</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 02XX</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 02XX</td></tr>
+              <tr><td class="bit">014</td><td class="fname">Expiration Date</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Mandatory for HDC non-original requests</td></tr>
+              <tr><td class="bit">018</td><td class="fname">Merchant Type (MCC)</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 02XX</td></tr>
+              <tr><td class="bit">038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-C">C</span></td><td class="notes">Copied from 0210</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Copied from original response</span></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">043</td><td class="fname">Card Acceptor Name and Location</td><td class="dtype">ans40</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">054</td><td class="fname">Additional Amounts</td><td class="dtype">LLL ans120</td><td><span class="req-badge req-C">C</span></td><td class="notes">If present in 02XX</td></tr>
+              <tr><td class="bit">060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 02XX</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">062.2 Terminal Seq# required</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+    <div class="panel-wrap" id="panel-fin-advice-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-res">RES</span><span class="panel-title-text">0230 Financial Advice Response — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-fin-advice-res">— fields</span><span class="panel-mti">MTI: 0230</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-fin-advice-res','cnt-fin-advice-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-fin-advice-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0220</td></tr>
+              <tr><td class="bit">004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0220</td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">011</td><td class="fname">STAN</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0220</td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0220</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0220</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Accepted · non-00=Rejected</span></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0220</td></tr>
+              <tr><td class="bit">062</td><td class="fname">Vantiv Transaction Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ REVERSAL 0420/0430 ════ -->
+  <div class="page" id="page-reversal">
+    <div class="page-header" style="--hue-glow: rgba(248,113,113,0.07)">
+      <div class="txn-eyebrow" style="color:var(--red)">
+        <span class="txn-eyebrow-dot" style="background:var(--red);box-shadow:0 0 6px var(--red)"></span>Reversal
+      </div>
+      <h2 class="page-title">Reversal / Adjustment Request &amp; Response</h2>
+      <p class="page-desc">Used to reverse or partially reverse a previously authorized or financial transaction. Carries original transaction data in Field 090 (mandatory).</p>
+    </div>
+    <div class="note-box" style="border-color:rgba(248,113,113,0.3);background:rgba(248,113,113,0.06);color:rgba(248,113,113,0.9)"><strong>Critical:</strong> Field 090 (Original Data Elements) is MANDATORY and contains: original MTI, original STAN, original transmission date/time, and original acquiring institution ID. Field 095 (Replacement Amounts) is required for partial reversals or misdispense situations.</div>
+    <div class="flow-wrap">
+      <div class="flow-label">Message Flow</div>
+      <div class="flow-steps">
+        <div class="flow-step"><div class="flow-box" style="background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.35);color:var(--red)">0420</div><div class="flow-step-label">Reversal Request</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="flow-box" style="background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.35);color:var(--purple)">0430</div><div class="flow-step-label">Reversal Response</div></div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--red)">0420</div><div class="stat-sub">Reversal/Adjustment Advice</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--purple)">0430</div><div class="stat-sub">Reversal/Adjustment Response</div></div>
+      <div class="stat-card"><div class="stat-label">Critical Field</div><div class="stat-value" style="color:var(--red)">Field 090</div><div class="stat-sub">Original Data Elements — MANDATORY</div></div>
+      <div class="stat-card"><div class="stat-label">Partial Reversal</div><div class="stat-value">Field 095</div><div class="stat-sub">Replacement Amounts for partial reversal</div></div>
+      <div class="stat-card"><div class="stat-label">Reason Code</div><div class="stat-value">Field 063</div><div class="stat-sub">02=Timeout · 07=Partial · 00=Unable</div></div>
+    </div>
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('reversal','req')">0420 Reversal Request<span class="tab-mti">Reversal / Adjustment</span></div>
+      <div class="tab-btn" onclick="switchTab('reversal','res')">0430 Reversal Response<span class="tab-mti">Reversal / Adjustment Response</span></div>
+    </div>
+    <div class="panel-wrap active" id="panel-reversal-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge" style="background:rgba(248,113,113,0.12);color:var(--red);border-color:rgba(248,113,113,0.25)">REQ</span><span class="panel-title-text">0420 Reversal Request — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-reversal-req">— fields</span><span class="panel-mti">MTI: 0420</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-reversal-req','cnt-reversal-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-reversal-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.2</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0420</span></td></tr>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes">Mandatory (not conditional)</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Mandatory; replaced by F100.2 for P2P encrypted. Not in token-initiated reversals.</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Account type may be updated by issuer (e.g., 00→20 for checking)</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from 01XX or 02XX message</span></td></tr>
+              <tr><td class="bit">005</td><td class="fname">Settlement Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-C">C</span></td><td class="notes">Copied from 01XX or 02XX if present</td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes">New timestamp for reversal</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">New STAN for reversal (not original STAN)</span></td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX or 02XX</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX or 02XX</td></tr>
+              <tr><td class="bit">014</td><td class="fname">Expiration Date</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Mandatory for HDC non-original requests; copied from 01XX/02XX</td></tr>
+              <tr><td class="bit">018</td><td class="fname">Merchant Type (MCC)</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">022</td><td class="fname">Point of Service Entry Mode</td><td class="dtype">nP4</td><td><span class="req-badge req-C">C</span></td><td class="notes">Not sent to issuer in reversals unless acquirer/issuer supplied it</td></tr>
+              <tr><td class="bit">028</td><td class="fname">Transaction Fee Amount</td><td class="dtype">X+an8</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required if present in 01XX/02XX message</td></tr>
+              <tr><td class="bit">032</td><td class="fname">Acquiring Institution ID Code</td><td class="dtype">LLd nP11</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX or 02XX</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from 01XX or 02XX — used to match original</span></td></tr>
+              <tr><td class="bit">038</td><td class="fname">Authorization Identification Response</td><td class="dtype">an6</td><td><span class="req-badge req-C">C</span></td><td class="notes">Copied from 01XX or 02XX</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from original 01XX/02XX response</span></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">043</td><td class="fname">Card Acceptor Name and Location</td><td class="dtype">ans40</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX or 02XX</td></tr>
+              <tr><td class="bit">054</td><td class="fname">Additional Amounts</td><td class="dtype">LLL ans120</td><td><span class="req-badge req-C">C</span></td><td class="notes">If transaction-related amounts present</td></tr>
+              <tr><td class="bit">055</td><td class="fname">Integrated Circuit Card (EMV) Data</td><td class="dtype">LLL nP999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Present if EMV data available</td></tr>
+              <tr><td class="bit">060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 01XX or 02XX</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data<span class="sub">062.2 Terminal Seq# M — copied from 0110/0210</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">062.2 copied from approval response</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>063</td><td class="fname">Reversal / Merchant Advice Reason Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">02=Timeout · 07=Partial · 00=Unable to complete</span></td></tr>
+              <tr class="key-row" style="background:rgba(248,113,113,0.08)"><td class="bit"><span class="key-flag" style="background:var(--red);box-shadow:0 0 6px var(--red)"></span>090</td><td class="fname">Original Data Elements<span class="sub">090.1 Original MTI · 090.2 Original STAN · 090.3 Original TX DateTime · 090.4 Original Acq ID</span></td><td class="dtype">nP42</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">🔴 CRITICAL — Links reversal to original transaction</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>095</td><td class="fname">Replacement Amounts<span class="sub">095.1 Actual TX Amt · 095.2 Settlement Amt · 095.3 Surcharge TX · 095.4 Surcharge Settlement</span></td><td class="dtype">an42</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Required for partial reversal or misdispense</span></td></tr>
+              <tr><td class="bit">100</td><td class="fname">P2P Encryption Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for P2P encrypted transactions</td></tr>
+              <tr><td class="bit">126</td><td class="fname">Electronic Commerce/MOTO Indicator</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for eCommerce reversals</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+    <div class="panel-wrap" id="panel-reversal-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-res">RES</span><span class="panel-title-text">0430 Reversal Response — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-reversal-res">— fields</span><span class="panel-mti">MTI: 0430</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-reversal-res','cnt-reversal-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-reversal-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes">Mandatory</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>002</td><td class="fname">Primary Account Number (PAN)</td><td class="dtype">LLd nP19</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Mandatory in response</span></td></tr>
+              <tr><td class="bit">003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0420</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>004</td><td class="fname">Transaction Amount</td><td class="dtype">nP12</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from 0420</span></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0420</td></tr>
+              <tr><td class="bit">012</td><td class="fname">Local Transaction Time</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0420</td></tr>
+              <tr><td class="bit">013</td><td class="fname">Local Transaction Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0420</td></tr>
+              <tr><td class="bit">015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">037</td><td class="fname">Retrieval Reference Number</td><td class="dtype">an12</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0420</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Accepted · non-00=Rejected reversal</span></td></tr>
+              <tr><td class="bit">049</td><td class="fname">Transaction Currency Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0420</td></tr>
+              <tr><td class="bit">055</td><td class="fname">Integrated Circuit Card (EMV) Data</td><td class="dtype">LLL nP999</td><td><span class="req-badge req-C">C</span></td><td class="notes">If EMV data available</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data<span class="sub">062.2 STAN M · 062.4–062.7 Institution acronyms M</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row" style="background:rgba(248,113,113,0.08)"><td class="bit"><span class="key-flag" style="background:var(--red);box-shadow:0 0 6px var(--red)"></span>090</td><td class="fname">Original Data Elements<span class="sub">090.1 Original MTI · 090.2 Original STAN · 090.3 Original TX DateTime · 090.4 Original Acq ID</span></td><td class="dtype">nP42</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from 0420 request</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>095</td><td class="fname">Replacement Amounts</td><td class="dtype">an42</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">If present in 0420 request</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ RECONCILIATION 0500/0510 ════ -->
+  <div class="page" id="page-recon">
+    <div class="page-header" style="--hue-glow: rgba(251,191,36,0.06)">
+      <div class="txn-eyebrow" style="color:var(--yellow)">
+        <span class="txn-eyebrow-dot" style="background:var(--yellow);box-shadow:0 0 6px var(--yellow)"></span>Reconciliation
+      </div>
+      <h2 class="page-title">Acquirer Reconciliation Request &amp; Response</h2>
+      <p class="page-desc">End-of-day settlement message used by acquirer to reconcile totals with the roXSAKHARE host. The response returns batch totals in Field 124.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--yellow)">0500</div><div class="stat-sub">Acquirer Reconciliation Request</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--yellow)">0510</div><div class="stat-sub">Acquirer Reconciliation Response</div></div>
+      <div class="stat-card"><div class="stat-label">Totals Field</div><div class="stat-value">Field 124</div><div class="stat-sub">Batch totals by card type, count, amounts</div></div>
+      <div class="stat-card"><div class="stat-label">Qualifier</div><div class="stat-value">Field 062.3</div><div class="stat-sub">Determines which totals are returned</div></div>
+      <div class="stat-card"><div class="stat-label">Response Codes</div><div class="stat-value" style="font-size:12px">00/95/96</div><div class="stat-sub">Balanced · Unbalanced · System error</div></div>
+    </div>
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('recon','req')">0500 Reconciliation Request<span class="tab-mti">Acquirer Settlement</span></div>
+      <div class="tab-btn" onclick="switchTab('recon','res')">0510 Reconciliation Response<span class="tab-mti">Batch Totals Response</span></div>
+    </div>
+    <div class="panel-wrap active" id="panel-recon-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-req">REQ</span><span class="panel-title-text">0500 Acquirer Reconciliation Request — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-recon-req">— fields</span><span class="panel-mti">MTI: 0500</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-recon-req','cnt-recon-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-recon-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.1</td><td class="fname">Terminal Application Header</td><td class="dtype">ans 3</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform</td></tr>
+              <tr><td class="bit">0.2</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0500</span></td></tr>
+              <tr><td class="bit">0.3</td><td class="fname">Primary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">920000 = Settlement/Reconciliation</span></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Unique trace for session</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Terminal being settled</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>042</td><td class="fname">Card Acceptor Identification</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Merchant ID being settled</span></td></tr>
+              <tr><td class="bit">060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes">Terminal configuration data</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>062</td><td class="fname">Vantiv Transaction Data<span class="sub">062.3 Transaction Qualifier — determines which totals returned</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">062.3 determines totals in response</span></td></tr>
+              <tr><td class="bit">115</td><td class="fname">Terminal Specific Data</td><td class="dtype">LLLL ans9999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform</td></tr>
+              <tr><td class="bit">121</td><td class="fname">Additional Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+    <div class="panel-wrap" id="panel-recon-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-res">RES</span><span class="panel-title-text">0510 Acquirer Reconciliation Response — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-recon-res">— fields</span><span class="panel-mti">MTI: 0510</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-recon-res','cnt-recon-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-recon-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.2</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0510</span></td></tr>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-C">C</span></td><td class="notes">Present if Field 124 is in response</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>003</td><td class="fname">Processing Code</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">920000 for settlement</span></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes">Copied from 0500</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>015</td><td class="fname">Settlement Date</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Contains data corresponding to totals</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Balanced · 95=Unbalanced · 96=System error</span></td></tr>
+              <tr><td class="bit">041</td><td class="fname">Card Acceptor Terminal ID</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">042</td><td class="fname">Card Acceptor Identification</td><td class="dtype">ans15</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">060</td><td class="fname">Additional POS Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">062</td><td class="fname">Vantiv Transaction Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">062.3 required if present in 0500</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>124</td><td class="fname">Transaction Dependent Data<span class="sub">124.1–124.x Batch totals by card type, count, amounts</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Contains all batch totals — debit count/amount, credit count/amount, etc.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ NETWORK 0800/0810 ════ -->
+  <div class="page" id="page-network">
+    <div class="page-header" style="--hue-glow: rgba(167,139,250,0.06)">
+      <div class="txn-eyebrow" style="color:var(--purple)">
+        <span class="txn-eyebrow-dot" style="background:var(--purple);box-shadow:0 0 6px var(--purple)"></span>Network Management
+      </div>
+      <h2 class="page-title">Network Management Request &amp; Response</h2>
+      <p class="page-desc">Used for sign-on/sign-off, PIN key exchange, echo test, and working key changes between acquirer and roXSAKHARE host.</p>
+    </div>
+    <div class="note-box" style="border-color:rgba(167,139,250,0.3);background:rgba(167,139,250,0.06);color:rgba(167,139,250,0.9)"><strong>Field 070 Network Management Information Code values:</strong> 0001=Sign-on · 0002=Sign-off · 0101=PIN Key Exchange · 0160=Change Key (Request to roXSAKHARE) · 0161=Change Key (roXSAKHARE to customer) · 0301=Echo/Handshake</div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Request MTI</div><div class="stat-value" style="color:var(--purple)">0800</div><div class="stat-sub">Network Management Request</div></div>
+      <div class="stat-card"><div class="stat-label">Response MTI</div><div class="stat-value" style="color:var(--purple)">0810</div><div class="stat-sub">Network Management Response</div></div>
+      <div class="stat-card"><div class="stat-label">Key Field</div><div class="stat-value">Field 070</div><div class="stat-sub">Network Mgmt Info Code — required</div></div>
+      <div class="stat-card"><div class="stat-label">Common Codes</div><div class="stat-value" style="font-size:12px">0001/0002/0301</div><div class="stat-sub">Sign-on · Sign-off · Echo</div></div>
+    </div>
+    <div class="tabs-wrap">
+      <div class="tab-btn active" onclick="switchTab('network','req')">0800 Network Request<span class="tab-mti">Sign-on / Key Exchange / Echo</span></div>
+      <div class="tab-btn" onclick="switchTab('network','res')">0810 Network Response<span class="tab-mti">Network Management Response</span></div>
+    </div>
+    <div class="panel-wrap active" id="panel-network-req">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-req">REQ</span><span class="panel-title-text">0800 Network Management Request — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-network-req">— fields</span><span class="panel-mti">MTI: 0800</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-network-req','cnt-network-req')"></div>
+        <div class="table-scroll">
+          <table id="tbl-network-req">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">0.1</td><td class="fname">Terminal Application Header</td><td class="dtype">ans 3</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform</td></tr>
+              <tr><td class="bit">0.2</td><td class="fname">Message Type ID</td><td class="dtype">nP4</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Value: 0800</span></td></tr>
+              <tr><td class="bit">0.3</td><td class="fname">Primary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes">Mandatory for network messages</td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>070</td><td class="fname">Network Management Information Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">0001=Sign-on · 0002=Sign-off · 0101=PIN Key Exchange · 0160/0161=Change Key · 0301=Echo</span></td></tr>
+              <tr><td class="bit">115</td><td class="fname">Terminal Specific Data</td><td class="dtype">LLLL ans9999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform</td></tr>
+              <tr><td class="bit">121</td><td class="fname">Additional Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">124</td><td class="fname">Transaction Dependent Data</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Used to carry key data when key blocks utilized</td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>125</td><td class="fname">Network Management Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Required when Field 070 = 0101 (PIN Key Exchange)</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+    <div class="panel-wrap" id="panel-network-res">
+      <div class="panel-glass">
+        <div class="panel-top">
+          <div class="panel-top-left"><span class="panel-badge pb-res">RES</span><span class="panel-title-text">0810 Network Management Response — Data Elements</span></div>
+          <div style="display:flex;align-items:center;gap:12px"><span class="panel-field-count" id="cnt-network-res">— fields</span><span class="panel-mti">MTI: 0810</span></div>
+        </div>
+        <div class="panel-search"><span class="si">⌕</span><input type="text" placeholder="Filter fields…" oninput="filterTbl(this,'tbl-network-res','cnt-network-res')"></div>
+        <div class="table-scroll">
+          <table id="tbl-network-res">
+            <thead><tr><th>Bit</th><th>Field Name</th><th>Type</th><th>Req</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td class="bit">001</td><td class="fname">Secondary Bit Map</td><td class="dtype">b64</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr><td class="bit">007</td><td class="fname">Transmission Date and Time</td><td class="dtype">nP10</td><td><span class="req-badge req-M">M</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>011</td><td class="fname">Systems Trace Audit Number (STAN)</td><td class="dtype">nP6</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Copied from 0800</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>039</td><td class="fname">Response Code</td><td class="dtype">an2</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">00=Accepted · non-00=Rejected</span></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>070</td><td class="fname">Network Management Information Code</td><td class="dtype">nP3</td><td><span class="req-badge req-M">M</span></td><td class="notes"><span class="hn">Echoed from 0800 request</span></td></tr>
+              <tr><td class="bit">115</td><td class="fname">Terminal Specific Data</td><td class="dtype">LLLL ans9999</td><td><span class="req-badge req-C">C</span></td><td class="notes">Required for Terminal Processing platform</td></tr>
+              <tr><td class="bit">121</td><td class="fname">Additional Information</td><td class="dtype">LLL ans999</td><td><span class="req-badge req-O">O</span></td><td class="notes"></td></tr>
+              <tr class="key-row"><td class="bit"><span class="key-flag"></span>124</td><td class="fname">Transaction Dependent Data<span class="sub">124.01 Encryption Key Data · 124.02 Encryption Check Digits · 124.03 Key Format</span></td><td class="dtype">LLL ans999</td><td><span class="req-badge req-C">C</span></td><td class="notes"><span class="hn">Contains new key data for PIN Key Exchange / Change Key responses</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="legend"><div class="leg-item"><span class="req-badge req-M">M</span> Mandatory</div><div class="leg-item"><span class="req-badge req-C">C</span> Conditional</div><div class="leg-item"><span class="req-badge req-O">O</span> Optional</div></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ── STATE ──
+let currentPage = 'home';
+const tabState = {};
+
+// ── NAVIGATION ──
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + id);
+  if (page) page.classList.add('active');
+  const nav = document.getElementById('nav-' + id);
+  if (nav) nav.classList.add('active');
+  currentPage = id;
+  // init counts
+  document.querySelectorAll('#page-' + id + ' table').forEach(tbl => {
+    const cnt = document.getElementById('cnt-' + tbl.id.replace('tbl-',''));
+    if (cnt) updateCount(tbl, cnt);
+  });
+}
+
+// ── TABS ──
+function switchTab(page, tab) {
+  tabState[page] = tab;
+  const pageEl = document.getElementById('page-' + page);
+  // tabs
+  pageEl.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', (i === 0 && tab === 'req') || (i === 1 && tab === 'res'));
+  });
+  // panels
+  pageEl.querySelectorAll('.panel-wrap').forEach(pw => {
+    const isReq = pw.id.includes('-req');
+    const isRes = pw.id.includes('-res');
+    pw.classList.toggle('active', (tab === 'req' && isReq) || (tab === 'res' && isRes));
+  });
+}
+
+// ── FILTER ──
+function filterTbl(input, tableId, cntId) {
+  const val = input.value.toLowerCase().trim();
+  const tbl = document.getElementById(tableId);
+  if (!tbl) return;
+  const rows = tbl.querySelectorAll('tbody tr');
+  let vis = 0;
+  rows.forEach(row => {
+    const match = !val || row.textContent.toLowerCase().includes(val);
+    row.style.display = match ? '' : 'none';
+    if (match) vis++;
+  });
+  const cnt = document.getElementById(cntId);
+  if (cnt) cnt.textContent = vis + ' field' + (vis !== 1 ? 's' : '');
+}
+
+function updateCount(tbl, cnt) {
+  const rows = tbl.querySelectorAll('tbody tr');
+  cnt.textContent = rows.length + ' field' + (rows.length !== 1 ? 's' : '');
+}
+
+// ── GLOBAL SEARCH ──
+function globalFilter(val) {
+  if (!val.trim()) return;
+  // find any table with matching rows
+  const tables = document.querySelectorAll('table');
+  let found = null;
+  tables.forEach(tbl => {
+    tbl.querySelectorAll('tbody tr').forEach(row => {
+      if (row.textContent.toLowerCase().includes(val.toLowerCase())) {
+        const page = tbl.closest('.page');
+        if (page && !found) found = page.id.replace('page-','');
+      }
+    });
+  });
+  if (found) showPage(found);
+}
+
+// ── INIT ──
+document.querySelectorAll('table').forEach(tbl => {
+  const cntId = 'cnt-' + tbl.id.replace('tbl-','');
+  const cnt = document.getElementById(cntId);
+  if (cnt) updateCount(tbl, cnt);
+});
+</script>
+</body>
+</html>
